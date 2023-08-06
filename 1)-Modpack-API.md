@@ -122,23 +122,13 @@ Below is the all you need for GMLL to download and install your given modpack. T
 var int = new gmll.Instance({version:"myCoolModPack"})
 ```
 Continue reading to get a breakdown of each field.
-```json
+```ts
 {
-    inheritsFrom?: string,
-
+    inheritsFrom: string,
     /**
      * The low level information GMLL's modpack api uses to download a set modpack
      */
-    instance?: {
-        /**
-         * Determines how long to wait before restarting the download. 
-         * Lower = better for many smaller files. Higher is better for fewer larger files.
-         * Formula restart_Multiplier x 15 seconds = amount of time before assuming crash.
-         * Timer is reset every time GMLL downloads and saves a file successfully 
-         * 
-         * @deprecated No longer used by the new downloader
-         */
-        restart_Multiplier?: number,
+    instance: {
         /**
          * The files that need to be download for a set instance
          */
@@ -158,5 +148,30 @@ Continue reading to get a breakdown of each field.
          */
         forge?: { installer: string[] };
     }
+}
+```
+inheritsFrom => This field specifies the version of minecraft your modpack pulls from. For example if you want to use a version of fabric, you can simply specify "legacy-fabric-loader-0.14.22-1.4.7" to use a legacy version of fabric for version 1.4.7. This field essentially fills in the other missing fields in your version json. 
+
+instance => The low level modpack data GMLL uses for it's modpack api.  
+
+instance.files => The file download gmll should execute. These are all done relatively to your instance folder. However bear in mind that gmll generates some symlinks to other folders in your instance folder. What does this mean? Well it means if you tell the downloader to put a file in say "libraries/za/net/hanro50/dummy/0.1v/dummy-0.1v.jar" then it will save that file to the shared library folder all your instances use. Keep in mind that the those files are checked after the modpack downloader has wrapped up installing a set modpack.  
+
+The full structure of the "DownloadableFile" class is this 
+```ts 
+export interface DownloadableFile {
+    name: string, //Name of the file e.g dummy.jar
+    path: string[], //The path to the file e.g. ["libraries","za","net","hanro50,"dummy","0.1v"]
+    url: string, //The download URL for the file. For example "https://github.com/Hanro50/dummy/releases/download/0.1v/dummy-0.1v.jar"
+    key: string, //The key, used internally to identify the file when downloading it. "Cool dummy lib 3.2"
+    chk: { //Only one of the below properties is required. If both are available then both will be checked. 
+        sha1?: string | string[], //A range of potential checksums, usefull if it isn't consistent for some reason.  
+        size?: number // The size of the jar file
+    },
+    unzip?: {//If the files should be unzipped somewhere within the instance folder. Usefull for bundling little files together
+        file: string[],//The directory the files should be extracted to. 
+        exclude?: string[]//The names of files within the zip that should be ignored. 
+    },
+    noRetry?: true, //Should the downloader just continue if a set file fails to download?
+    dynamic?: boolean //Should the file be skipped, even if the checksum is incorrect, usefull for world files. 
 }
 ```
