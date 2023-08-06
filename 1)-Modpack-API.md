@@ -40,4 +40,123 @@ await (new Instance({name:"My awesome modpack"}).import("https://www.hanro50.net
 The link in this case leading to the modpack zip for fabric. 
 
 # Advance 
+GMLL's native modpack api extends the version json file. Here is the full version JSON type file for context. Do not be scared, we'll be stripping it down to the parts we are interested in in just a second. 
+```ts
+/**
+ * The general format of a version.json file.
+ * Do note that GMLL adds extensions to this interface to allow some of GMLL's more complex features to function. 
+ */
+export interface VersionJson {
+    arguments?: {
+        "game": LaunchArguments
+        "jvm": LaunchArguments
+    },
+    assetIndex: Artifact,
+    assets: string,
+    downloads: {
+        client: Artifact,
+        client_mappings?: Artifact,
+        server?: Artifact,
+        server_mappings?: Artifact,
+        windows_server?: Artifact
+    },
+    logging?: {
+        client: {
+            argument: string,
+            file: Artifact,
+            type: "log4j2-xml"
+        }
+    },
+    javaVersion?: {
+        component: MCRuntimeVal,
+        majorVersion: number
+    },
+    complianceLevel: string
+    id: string,
+    libraries: [Library],
+    mainClass: string,
+    minecraftArguments?: string,
+    minimumLauncherVersion: number,
+    releaseTime: string,
+    time: string,
+    type: MCVersionType,
+    synced?: boolean,
+    inheritsFrom?: string,
+    /**
+     * The low level information GMLL's modpack api uses to download a set modpack
+     */
+    instance?: {
+        /**
+         * Determines how long to wait before restarting the download. 
+         * Lower = better for many smaller files. Higher is better for fewer larger files.
+         * Formula restart_Multiplier x 15 seconds = amount of time before assuming crash.
+         * Timer is reset every time GMLL downloads and saves a file successfully 
+         * 
+         * @deprecated No longer used by the new downloader
+         */
+        restart_Multiplier?: number,
+        /**
+         * The files that need to be download for a set instance
+         */
+        files: DownloadableFile[];
+        /**
+         * Assets to inject into any instance made with this version file.
+         */
+        assets: Partial<AssetIndex>;
+        /**
+         * Custom meta data. Here to be used by launcher developers, GMLL won't interact with this!
+         * Usefull for providing more info about a modpack
+         */
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        meta: any;
+        /**
+         * Used to locate the forge installer
+         */
+        forge?: { installer: string[] };
+    }
+}
+```
+Below is the all you need for GMLL to download and install your given modpack. This can merely just be a version.json you drop into your versions folder. Something like this "<Base Path>/versions/<modpack name>/<modpack name>.json". For example,".minecraft/versions/myCoolModPack/myCoolModPack.json". You can the launch it via specifying the "<modpack name>" as the version field when creating an instance. 
+<br>For example:
+```js
+var int = new gmll.Instance({version:"myCoolModPack"})
+```
+Continue reading to get a breakdown of each field.
+```json
+{
+    inheritsFrom?: string,
 
+    /**
+     * The low level information GMLL's modpack api uses to download a set modpack
+     */
+    instance?: {
+        /**
+         * Determines how long to wait before restarting the download. 
+         * Lower = better for many smaller files. Higher is better for fewer larger files.
+         * Formula restart_Multiplier x 15 seconds = amount of time before assuming crash.
+         * Timer is reset every time GMLL downloads and saves a file successfully 
+         * 
+         * @deprecated No longer used by the new downloader
+         */
+        restart_Multiplier?: number,
+        /**
+         * The files that need to be download for a set instance
+         */
+        files: DownloadableFile[];
+        /**
+         * Assets to inject into any instance made with this version file.
+         */
+        assets: Partial<AssetIndex>;
+        /**
+         * Custom meta data. Here to be used by launcher developers, GMLL won't interact with this!
+         * Usefull for providing more info about a modpack
+         */
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        meta: any;
+        /**
+         * Used to locate the forge installer
+         */
+        forge?: { installer: string[] };
+    }
+}
+```
